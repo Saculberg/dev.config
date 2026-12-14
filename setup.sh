@@ -189,7 +189,12 @@ if [[ "$ZSH" == "true" ]]; then
         RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
     fi
 
-    for plugin in git docker zsh-vi-mode ; do
+    ZVM_DIR="$HOME/.oh-my-zsh/custom/plugins/zsh-vi-mode"
+    if [[ ! -d "$ZVM_DIR" ]]; then
+        git clone https://github.com/jeffreytse/zsh-vi-mode.git "$ZVM_DIR"
+    fi
+
+    for plugin in git docker kubectl zsh-vi-mode ; do
         if grep -qE "^plugins=\(.*\b${plugin}\b.*\)" "$HOME/.zshrc"; then
             continue
         elif grep -qE "^plugins=\(" "$HOME/.zshrc"; then
@@ -265,8 +270,43 @@ if ! command -v lazygit >/dev/null 2>&1; then
     install_package "lazygit" LAZYGIT_REPOS
 fi
 
+for tool in gcc rg xclip; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "installing $tool"
+        declare -A TOOL_REPOS
+        case "$tool" in
+            gcc)
+                TOOL_REPOS=([apt]="apt update && apt install -y build-essential" [apk]="apk add build-base" [dnf]="dnf install -y gcc" [yum]="yum install -y gcc" [pacman]="pacman -S --noconfirm gcc")
+                ;;
+            rg)
+                TOOL_REPOS=([apt]="apt update && apt install -y ripgrep" [apk]="apk add ripgrep" [dnf]="dnf install -y ripgrep" [pacman]="pacman -S --noconfirm ripgrep")
+                ;;
+            xclip)
+                TOOL_REPOS=([apt]="apt update && apt install -y xclip" [apk]="apk add xclip" [dnf]="dnf install -y xclip" [yum]="yum install -y xclip" [pacman]="pacman -S --noconfirm xclip")
+                ;;
+        esac
+        install_package "$tool" TOOL_REPOS
+        unset TOOL_REPOS
+    fi
+done
+
 echo "syncing nvim lazy plugins"
 nvim --headless "+Lazy! sync" +qa
+
+if ! command -v docker >/dev/null 2>&1; then
+    echo "installing docker"
+    declare -A DOCKER_REPOS
+    DOCKER_REPOS[apt]="apt update && apt install -y docker.io"
+    DOCKER_REPOS[apk]="apk add docker"
+    DOCKER_REPOS[dnf]="dnf install -y moby-engine"
+    DOCKER_REPOS[pacman]="pacman -S --noconfirm docker"
+    install_package "docker" DOCKER_REPOS
+fi
+
+if command -v docker >/dev/null 2>&1 && ! id -nG "$USER" | grep -qw docker; then
+    echo "adding $USER to docker group (re-login required)"
+    sudo usermod -aG docker "$USER"
+fi
 
 echo "setting up tmux"
 if ! command -v tmux >/dev/null 2>&1; then
@@ -287,7 +327,6 @@ ln -sf "$REPO_LOCATION/.tmux.conf" "$HOME/.tmux.conf"
 
 if ! command -v bat >/dev/null 2>&1; then
     echo "installing batcat"
-    set -x
     declare -A BAT_REPOS
     BAT_REPOS[apt]="apt update && apt install -y bat"
     BAT_REPOS[apk]="apk add bat"
