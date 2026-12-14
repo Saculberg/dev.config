@@ -139,8 +139,20 @@ echo "Making shell pretty"
 
 if ! command -v oh-my-posh >/dev/null 2>&1; then
     echo "Installing ohmyposh"
-    curl -s https://ohmyposh.dev/install.sh | bash -s
-    add_path "$HOME/.local/bin"
+    if ! command -v unzip >/dev/null 2>&1; then
+        declare -A UNZIP_REPOS
+        UNZIP_REPOS[apt]="apt update && apt install -y unzip"
+        UNZIP_REPOS[apk]="apk add unzip"
+        install_package unzip UNZIP_REPOS
+    fi
+    curl -fsSL https://ohmyposh.dev/install.sh | bash -s
+fi
+
+add_path "$HOME/.local/bin"
+
+if ! command -v oh-my-posh >/dev/null 2>&1; then
+    echo "oh-my-posh installation failed"
+    exit 1
 fi
 
 ln -sf "$REPO_LOCATION/.ohmyposh.json" "$HOME/.ohmyposh.json"
@@ -275,6 +287,7 @@ ln -sf "$REPO_LOCATION/.tmux.conf" "$HOME/.tmux.conf"
 
 if ! command -v bat >/dev/null 2>&1; then
     echo "installing batcat"
+    set -x
     declare -A BAT_REPOS
     BAT_REPOS[apt]="apt update && apt install -y bat"
     BAT_REPOS[apk]="apk add bat"
@@ -285,8 +298,4 @@ fi
 
 if [[ -f "$HOME/.zshrc" ]] && ! grep -q "alias cat=batcat" "$HOME/.zshrc"; then
     echo "alias cat=batcat" >> "$HOME/.zshrc"
-fi
-
-if [[ -f "$HOME/.zshrc" ]] && ! grep -q "export EDITOR=nvim" "$HOME/.zshrc"; then
-    echo "export EDITOR=nvim" >> "$HOME/.zshrc"
 fi
