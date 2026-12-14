@@ -308,6 +308,20 @@ if command -v docker >/dev/null 2>&1 && ! id -nG "$USER" | grep -qw docker; then
     sudo usermod -aG docker "$USER"
 fi
 
+if ! command -v sqlit >/dev/null 2>&1; then
+    echo "installing sqlit"
+    if ! command -v pipx >/dev/null 2>&1; then
+        declare -A PIPX_REPOS
+        PIPX_REPOS[apt]="apt update && apt install -y pipx"
+        PIPX_REPOS[apk]="apk add pipx"
+        PIPX_REPOS[dnf]="dnf install -y pipx"
+        PIPX_REPOS[pacman]="pacman -S --noconfirm python-pipx"
+        install_package "pipx" PIPX_REPOS
+    fi
+    pipx install sqlit-tui
+    add_path "$HOME/.local/bin"
+fi
+
 echo "setting up tmux"
 if ! command -v tmux >/dev/null 2>&1; then
     echo "tmux is not installed. Installing..."
