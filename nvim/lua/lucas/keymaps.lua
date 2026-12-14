@@ -21,6 +21,10 @@ vim.keymap.set("v", "<leader>y", "\"+y")
 
 vim.keymap.set("n", "<leader>s", [[:%s/\<<C-r><C-w>\>/<C-r><C-w>/gI<Left><Left><Left>]])
 
+-- Quickfix navigation
+vim.keymap.set("n", "<M-j>", "<cmd>cnext<CR>zz", { desc = "Next quickfix item" })
+vim.keymap.set("n", "<M-k>", "<cmd>cprev<CR>zz", { desc = "Prev quickfix item" })
+
 -- Pane splitting (tmux-style)
 vim.keymap.set("n", "<leader>%", "<cmd>vsplit<CR>")
 vim.keymap.set("n", '<leader>"', "<cmd>split<CR>")
